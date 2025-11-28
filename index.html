@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mis Escritos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            margin: 0;
+            padding: 0;
+            transition: background 0.3s, color 0.3s;
+        }
+        body.dark {
+            background: #121212;
+            color: #eee;
+        }
+        header {
+            background: #222;
+            color: #fff;
+            text-align: center;
+            padding: 20px 0;
+            font-size: 26px;
+        }
+        body.dark header { background:#000; }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .post {
+            background: #fff;
+            padding: 18px;
+            margin-bottom: 18px;
+            border-radius: 16px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+            transition: background 0.3s;
+        }
+        body.dark .post {
+            background: #1e1e1e;
+            box-shadow: 0 3px 10px rgba(255,255,255,0.05);
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: white;
+            cursor: pointer;
+            margin-right: 8px;
+            transition: 0.2s;
+        }
+        body.dark button {
+            background:#222;
+            color:white;
+            border:1px solid #555;
+        }
+
+        #newBtn {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 14px 26px;
+            font-size: 18px;
+            border-radius: 50px;
+            background: #fff;
+            box-shadow:0 4px 10px rgba(0,0,0,0.3);
+        }
+        body.dark #newBtn { background:#000; }
+    </style>
+</head>
+<body>
+    <header>Mis Escritos</header>
+
+    <div class="container" style="text-align:center; margin-bottom:15px;">
+        <button onclick="toggleTheme()">Modo oscuro / claro</button>
+        <button onclick="exportAll()">Descargar todo</button>
+    </div>
+
+    <div class="container" id="posts"></div>
+
+    <button id="newBtn" onclick="addPost()">+ Nuevo escrito</button>
+
+    <script>
+        let posts = JSON.parse(localStorage.getItem('escritos') || '[]');
+
+        function save() {
+            localStorage.setItem('escritos', JSON.stringify(posts));
+        }
+
+        function addPost() {
+            const titulo = prompt('Título del escrito:');
+            if (!titulo) return;
+            const contenido = prompt('Contenido del escrito:');
+            if (!contenido) return;
+            const fecha = new Date().toLocaleDateString('es-AR');
+
+            const nuevo = { titulo, contenido, fecha };
+            posts.push(nuevo);
+            save();
+            renderPosts();
+        }
+
+        function editPost(i) {
+            const p = posts[i];
+            const titulo = prompt('Nuevo título:', p.titulo);
+            if (!titulo) return;
+            const contenido = prompt('Nuevo contenido:', p.contenido);
+            if (!contenido) return;
+
+            posts[i] = { ...p, titulo, contenido };
+            save();
+            renderPosts();
+        }
+
+        function deletePost(i) {
+            if (confirm('¿Eliminar este escrito?')) {
+                posts.splice(i,1);
+                save();
+                renderPosts();
+            }
+        }
+
+        function renderPosts() {
+            const cont = document.getElementById('posts');
+            cont.innerHTML = '';
+            posts.forEach((p, i) => {
+                cont.innerHTML += `
+                    <div class="post">
+                        <h2>${p.titulo}</h2>
+                        <small>${p.fecha}</small>
+                        <p>${p.contenido}</p>
+                        <button onclick="downloadPost(${i})">Descargar</button>
+                        <button onclick="editPost(${i})">Editar</button>
+                        <button onclick="deletePost(${i})" style='background:#ffdddd;'>Eliminar</button>
+                    </div>
+                `;
+            });
+        }
+
+        function downloadPost(i) {
+            const p = posts[i];
+            const contenido = `${p.titulo}\n${p.fecha}\n\n${p.contenido}`;
+            const blob = new Blob([contenido], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = p.titulo.replace(/[^a-z0-9]/gi, '_') + '.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAll() {
+            let text = '';
+            posts.forEach(p => {
+                text += `${p.titulo}\n${p.fecha}\n${p.contenido}\n\n-------------------------\n\n`;
+            });
+
+            const blob = new Blob([text], { type:'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'todos_los_escritos.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+        }
+
+        renderPosts();
+    </script>
+</body>
+</html>
